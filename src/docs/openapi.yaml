@@ -20,6 +20,7 @@ tags:
   - name: Hub Contract
     description: The endpoints every game provides to the Library Game Hub
   - name: Accounts
+  - name: Question bank
 components:
   securitySchemes:
     bearerAuth:
@@ -140,6 +141,28 @@ components:
         pages:
           type: integer
           example: 3
+    Question:
+      type: object
+      properties:
+        id:
+          type: integer
+        position:
+          type: integer
+          description: Assigned by the server within the question set
+        direction:
+          type: string
+          enum: [ACROSS, DOWN]
+        start_row:
+          type: integer
+        start_col:
+          type: integer
+        clue_text:
+          type: string
+        answer_text:
+          type: string
+        answer_length:
+          type: integer
+          description: Derived by the server from answer_text
 paths:
   /health:
     get:
@@ -201,6 +224,233 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           description: The X-Hub-Key header is missing or wrong
+  /question-sets:
+    get:
+      tags: [Question bank]
+      summary: List the current host's question sets
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [set_id, name, created_at] }
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc] }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated list; data may be empty
+          content:
+            application/json:
+              example:
+                data: []
+                meta: { page: 1, limit: 10, total: 0, pages: 0 }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Question bank]
+      summary: Create a question set for the current host
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+      responses:
+        "201": { description: Created }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /question-sets/{id}:
+    get:
+      tags: [Question bank]
+      summary: Read a question set, optionally including its clues
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: include
+          in: query
+          schema: { type: string, enum: [questions] }
+      responses:
+        "200": { description: Question set }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: QUESTION_SET_NOT_FOUND }
+    patch:
+      tags: [Question bank]
+      summary: Rename an unused question set
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+      responses:
+        "200": { description: Updated }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: QUESTION_SET_IN_USE }
+  /question-sets/{id}/questions:
+    get:
+      tags: [Question bank]
+      summary: List the clues in a question set
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: Paginated clues; data may be empty }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Question bank]
+      summary: Add a crossword clue and its answer
+      description: The server derives answer_length and assigns position. Hosts supply crossword grid coordinates.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [direction, start_row, start_col, clue_text, answer_text]
+              properties:
+                direction: { type: string, enum: [ACROSS, DOWN] }
+                start_row: { type: integer, minimum: 0, maximum: 20 }
+                start_col: { type: integer, minimum: 0, maximum: 20 }
+                clue_text: { type: string, minLength: 1, maxLength: 500 }
+                answer_text: { type: string, pattern: "^[A-Za-z]{1,100}$" }
+      responses:
+        "201": { description: Created clue }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: QUESTION_SET_IN_USE }
+  /question-sets/{id}/questions/{questionId}:
+    patch:
+      tags: [Question bank]
+      summary: Edit a clue in an unused question set
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: questionId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                direction: { type: string, enum: [ACROSS, DOWN] }
+                start_row: { type: integer, minimum: 0, maximum: 20 }
+                start_col: { type: integer, minimum: 0, maximum: 20 }
+                clue_text: { type: string, minLength: 1, maxLength: 500 }
+                answer_text: { type: string, pattern: "^[A-Za-z]{1,100}$" }
+      responses:
+        "200": { description: Updated clue }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: QUESTION_NOT_FOUND }
+        "409": { description: QUESTION_SET_IN_USE }
+    delete:
+      tags: [Question bank]
+      summary: Delete a clue from an unused question set
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: questionId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: QUESTION_NOT_FOUND }
+        "409": { description: QUESTION_SET_IN_USE }
+  /question-sets/{id}/cover:
+    put:
+      tags: [Question bank]
+      summary: Upload a question-set cover
+      description: One PNG or JPEG file, maximum 1 MB, under the multipart form field cover.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [cover]
+              properties:
+                cover: { type: string, format: binary }
+      responses:
+        "200": { description: Cover URL updated }
+        "400": { description: INVALID_FILE_TYPE or COVER_REQUIRED }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { description: FILE_TOO_LARGE }
+        "409": { description: QUESTION_SET_IN_USE }
   /auth/register:
     post:
       tags:
