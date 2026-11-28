@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "ab178e92-8abd-4c51-bd14-b762957ea412",
     "name": "CrosswordQuest API - Week 12 Accounts and Week 11",
-    "description": "Run \"Log in (run this folder first)\" first to save bearer tokens, then run Accounts and the Week 11 folders. Each request includes assertions.",
+    "description": "Run \"Log in (run this folder first)\" first to save bearer tokens, then run Accounts, the Week 11 folders, and Question bank. Each request includes assertions.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "58940809",
     "_collection_link": "https://go.postman.co/collection/58940809-ab178e92-8abd-4c51-bd14-b762957ea412?source=collection_link"
@@ -23,6 +23,7 @@
                 ]
               }
             }
+
           ],
           "request": {
             "method": "POST",
@@ -1863,7 +1864,124 @@
         }
       },
       "response": []
-    }
+    },
+            {
+              "name": "Question bank",
+              "item": [
+                {
+                  "name": "01 Create a question set",
+                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"created\", function () { pm.response.to.have.status(201); });\nif (pm.response.code === 201) { pm.collectionVariables.set(\"questionBankSetId\", pm.response.json().id); pm.collectionVariables.set(\"questionBankName\", pm.response.json().name); }"] } }],
+                  "request": {
+                    "method": "POST",
+                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+                    "body": { "mode": "raw", "raw": "{\"name\":\"Question Bank {{$guid}}\"}", "options": { "raw": { "language": "json" } } },
+                    "url": "{{baseUrl}}/question-sets"
+                  },
+                  "response": []
+                },
+                {
+                  "name": "02 Add a clue (server assigns position)",
+                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"clue created with server position and length\", function () { pm.response.to.have.status(201); var q = pm.response.json(); pm.expect(q.position).to.eql(1); pm.expect(q.answer_length).to.eql(q.answer_text.length); pm.collectionVariables.set(\"questionBankQuestionId\", q.id); });"] } }],
+                  "request": {
+                    "method": "POST",
+                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+                    "body": { "mode": "raw", "raw": "{\"direction\":\"ACROSS\",\"start_row\":1,\"start_col\":1,\"clue_text\":\"A famous Philippine hero\",\"answer_text\":\"RIZAL\"}", "options": { "raw": { "language": "json" } } },
+                    "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/questions"
+                  },
+                  "response": []
+                },
+                {
+                  "name": "03 Paginated clue search",
+                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"returns paginated data\", function () { pm.response.to.have.status(200); var r = pm.response.json(); pm.expect(r.data).to.be.an(\"array\"); pm.expect(r.meta).to.include.all.keys(\"page\", \"limit\", \"total\", \"pages\"); });"] } }],
+                  "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/questions?page=1&limit=10&q=hero" },
+                  "response": []
+                },
+                {
+                  "name": "04 Empty search is still 200",
+                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"empty result has standard envelope\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data).to.eql([]); });"] } }],
+                  "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "url": "{{baseUrl}}/question-sets?q=no-such-question-bank" },
+                  "response": []
+                },
+                {
+                  "name": "05 Bad sort is rejected",
+                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"bad sort answers 400\", function () { pm.response.to.have.status(400); });"] } }],
+                  "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "url": "{{baseUrl}}/question-sets?sort=host_id" },
+                  "response": []
+                },
+                {
+                  "name": "06 Read a set with its questions",
+                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"questions are eagerly included\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().questions).to.be.an(\"array\").with.lengthOf(1); });"] } }],
+                  "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}?include=questions" },
+                  "response": []
+                },
+                {
+                  "name": "07 Player cannot add a clue",
+                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"player is forbidden\", function () { pm.response.to.have.status(403); });"] } }],
+                  "request": {
+                    "method": "POST",
+                    "header": [{ "key": "Authorization", "value": "Bearer {{playerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+                    "body": { "mode": "raw", "raw": "{\"direction\":\"DOWN\",\"start_row\":2,\"start_col\":2,\"clue_text\":\"Unauthorized\",\"answer_text\":\"NO\"}", "options": { "raw": { "language": "json" } } },
+                    "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/questions"
+                  },
+                  "response": []
+                },
+                {
+                  "name": "08 Invalid crossword answer is rejected",
+                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"invalid answer answers 400\", function () { pm.response.to.have.status(400); });"] } }],
+                  "request": {
+                    "method": "POST",
+                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+                    "body": { "mode": "raw", "raw": "{\"direction\":\"ACROSS\",\"start_row\":2,\"start_col\":2,\"clue_text\":\"Bad answer\",\"answer_text\":\"two words\"}", "options": { "raw": { "language": "json" } } },
+                    "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/questions"
+                  },
+                  "response": []
+                },
+                {
+                  "name": "09 Upload a cover",
+                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"cover upload succeeds\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().cover_url).to.include(\"/uploads/covers/\"); });"] } }],
+                  "request": {
+                    "method": "PUT",
+                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }],
+                    "body": { "mode": "formdata", "formdata": [{ "key": "cover", "type": "file", "src": "postman/fixtures/cover.png" }] },
+                    "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/cover"
+                  },
+                  "response": []
+                },
+                {
+                  "name": "10 Reject a non-image upload",
+                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"wrong file type answers 400\", function () { pm.response.to.have.status(400); });"] } }],
+                  "request": {
+                    "method": "PUT",
+                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }],
+                    "body": { "mode": "formdata", "formdata": [{ "key": "cover", "type": "file", "src": "postman/fixtures/not-a-picture.txt" }] },
+                    "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/cover"
+                  },
+                  "response": []
+                },
+                {
+                  "name": "11 Reject a cover larger than 1 MB",
+                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"large file answers 413\", function () { pm.response.to.have.status(413); });"] } }],
+                  "request": {
+                    "method": "PUT",
+                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }],
+                    "body": { "mode": "formdata", "formdata": [{ "key": "cover", "type": "file", "src": "postman/fixtures/too-large.png" }] },
+                    "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/cover"
+                  },
+                  "response": []
+                },
+                {
+                  "name": "12 Editing a set used in a game is rejected",
+                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"used set is frozen\", function () { pm.response.to.have.status(409); pm.expect(pm.response.json().error.code).to.eql(\"QUESTION_SET_IN_USE\"); });"] } }],
+                  "request": {
+                    "method": "PATCH",
+                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+                    "body": { "mode": "raw", "raw": "{\"name\":\"This seeded set is already in a game\"}", "options": { "raw": { "language": "json" } } },
+                    "url": "{{baseUrl}}/question-sets/1"
+                  },
+                  "response": []
+                }
+              ]
+            }
   ],
   "variable": [
     {
@@ -1912,6 +2030,18 @@
     },
     {
       "key": "adminUserId",
+      "value": ""
+    },
+    {
+      "key": "questionBankSetId",
+      "value": ""
+    },
+    {
+      "key": "questionBankQuestionId",
+      "value": ""
+    },
+    {
+      "key": "questionBankName",
       "value": ""
     }
   ]
