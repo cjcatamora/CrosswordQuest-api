@@ -16,6 +16,15 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - What I would explain to a classmate: In my API, a request with no token gets 401, but a player who calls the admin route gets 403. A 401 means the API does not know who you are, and a 403 means it knows you but you are not allowed.
 
 ## M2 · The question bank
+- Dates worked: Nov 17, 2026 · Time spent: not recorded
+- Goal: Make question sets searchable, pageable and editable, and add safe cover uploads.
+- What I built: Added page/limit metadata, allow-listed sorting and bound text search for question-set and clue lists. A question set can eagerly include its ordered clues. Hosts can add, edit and delete clues; the API assigns each clue's position and derives its answer length. Question-set covers accept one PNG or JPEG up to 1 MB and are saved under a server-generated name. A set used by a game cannot be changed.
+- Evidence: `tests/api/question-bank.api.test.js` covers pagination, empty search, bad sort, include, clue CRUD, role and frozen-set checks, and cover upload errors.
+- Problem I hit: The migration made clue `position` required, but the demo seeder did not provide it, so the first test database seed failed.
+- How I solved it: I assigned positions to the existing seed clues and made new clues receive their position in the service. I also kept crossword clues with one answer instead of introducing multiple-choice choices, which would have changed the existing game model.
+- Decision I made and why: I did not add multiple-choice options. A crossword clue already has exactly one answer, and adding choices would change how players solve the game. The cost is that this API doesn't have distractor-choice data. Cover uploads verify both the declared MIME type and the file signature, not just the client-provided filename or MIME header.
+- Changes to my design set: Added nullable `question_sets.cover_url` and `clues.position`; the API table now documents list, nested clue CRUD and cover upload endpoints.
+- What I would explain to a classmate: `?page=2&limit=10` means skip 10 rows and take the next 10. A sort field must be allow-listed because a column name cannot be safely passed as a SQL value parameter, while a search string can be bound normally.
 
 ## M3 · Gameplay
 

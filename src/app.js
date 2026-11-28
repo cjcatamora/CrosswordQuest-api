@@ -1,5 +1,6 @@
 // Builds the Express app. Does NOT start listening - server.js does that.
 const express = require('express');
+const path = require('path');
 const morgan = require('morgan');
 const env = require('./config/env');
 const routes = require('./routes');
@@ -14,6 +15,7 @@ app.use(express.json());                              // 2. turn the JSON body i
 
 // Hub Contract: every endpoint lives under /api/v1
 app.use('/api/v1', routes);                           // 3. the routes
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 app.use(notFound);                                    // 4. no route matched
 app.use(errorHandler);                                // 5. something was thrown

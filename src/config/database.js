@@ -16,8 +16,13 @@ const settings = {
   pool: { max: 10, min: 0, idle: 10000 },
 };
 
+const testSettings = {
+  ...settings,
+  database: /_test$/i.test(settings.database) ? settings.database : `${settings.database}_test`,
+};
+
 module.exports = {
   development: settings,
-  test: settings,
+  test: testSettings,
   production: settings,
 };
