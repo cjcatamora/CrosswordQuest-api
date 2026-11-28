@@ -9,6 +9,8 @@ function toJson(session) {
     set_id: Number(session.set_id),
     host_id: Number(session.host_id),
     shareable_link: session.shareable_link,
+    current_position: session.current_position,
+    question_started_at: session.question_started_at,
     started_at: session.started_at,
     ended_at: session.ended_at,
     created_at: session.created_at,
@@ -29,8 +31,8 @@ async function get(req, res) {
 
 async function changeStatus(req, res) {
   const { code } = matchedData(req, { locations: ['params'] });
-  const { status } = matchedData(req, { locations: ['body'] });
-  const session = await sessionService.changeStatus(code, status, req.user);
+  const { status, current_position: currentPosition } = matchedData(req, { locations: ['body'] });
+  const session = await sessionService.changeStatus(code, { status, currentPosition }, req.user);
   res.status(200).json(toJson(session));
 }
 
