@@ -89,8 +89,9 @@ A player completed the game when they solved at least one word (they have a row 
 | npm run db:check | Counts the rows in every table |
 | npm run db:reset | Empties the database, rebuilds every table and reloads the seed data |
 | npm run check | Runs the same automatic check that GitHub runs after every push |
+| npm test | Runs Jest against a separate database named with the `_test` suffix |
 
-## Endpoints (Week 11 modules)
+## Endpoints (Weeks 11–13)
 
 Protected routes use `Authorization: Bearer <token>`, except the public routes
 marked "Anyone" and the Hub results route, which uses `X-Hub-Key`.
@@ -99,11 +100,24 @@ marked "Anyone" and the Hub results route, which uses `X-Hub-Key`.
 
 | Method | Path | Who may call it | Purpose | Success |
 |---|---|---|---|---|
-| GET | /question-sets | A host | Lists the host's own question sets | 200 |
+| GET | /question-sets | A host | Lists the host's own sets. Supports `page`, `limit`, allow-listed `sort`/`order` and `q` | 200 |
 | POST | /question-sets | A host | Creates a question set. Body: `{ "name": "..." }` | 201 |
-| GET | /question-sets/{id} | The host who owns it | Reads one question set | 200 |
+| GET | /question-sets/{id} | The host who owns it | Reads one set; `?include=questions` includes its ordered clues | 200 |
 | PATCH | /question-sets/{id} | The host who owns it | Renames a question set. Body: `{ "name": "..." }` | 200 |
 | DELETE | /question-sets/{id} | The host who owns it | Deletes a question set. 409 `QUESTION_SET_IN_USE` if a game used it | 204 |
+| GET | /question-sets/{id}/questions | The host who owns it | Lists clues with offset pagination and optional `q` search | 200 |
+| POST | /question-sets/{id}/questions | The host who owns it | Adds a clue and answer; server assigns `position` and `answer_length` | 201 |
+| PATCH | /question-sets/{id}/questions/{questionId} | The host who owns it | Edits a clue before its set is used in a game | 200 |
+| DELETE | /question-sets/{id}/questions/{questionId} | The host who owns it | Deletes a clue before its set is used in a game | 204 |
+| PUT | /question-sets/{id}/cover | The host who owns it | Uploads one PNG/JPEG cover, at most 1 MB, as form field `cover` | 200 |
+
+Every list response uses `{ "data": [...], "meta": { "page", "limit", "total", "pages" } }`.
+An empty result is a successful 200 with an empty `data` array. Sort columns are
+allow-listed; search text is passed as a bound database value. A question bank
+uses crossword clues rather than multiple-choice options: its answer is the
+single correct answer, while the host supplies grid coordinates and the server
+assigns its order and answer length. A set becomes read-only after a game uses
+it. Covers are stored with server-generated filenames and served under `/uploads`.
 
 ### Module 2: Sessions and players
 
