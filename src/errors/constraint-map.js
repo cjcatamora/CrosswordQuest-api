@@ -26,6 +26,11 @@ module.exports = {
     code: 'NICKNAME_TAKEN',
     message: 'That nickname is already used in this game.',
   },
+  answers_player_clue_unique: {
+    status: 409,
+    code: 'ALREADY_ANSWERED',
+    message: 'This player already answered this question.',
+  },
   game_sessions_set_id_fkey: {
     status: 409,
     code: 'QUESTION_SET_IN_USE',
