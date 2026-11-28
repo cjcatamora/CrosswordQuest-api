@@ -18,6 +18,7 @@ const Clue = require('./clue')(sequelize, DataTypes);
 const CrosswordGrid = require('./crossword-grid')(sequelize, DataTypes);
 const GameSession = require('./game-session')(sequelize, DataTypes);
 const Player = require('./player')(sequelize, DataTypes);
+const Answer = require('./answer')(sequelize, DataTypes);
 
 // Associations = the relationship lines of the ERD, read in both directions.
 User.hasMany(QuestionSet, { foreignKey: 'host_id' });
@@ -37,6 +38,13 @@ GameSession.belongsTo(CrosswordGrid, { foreignKey: 'grid_id' });
 GameSession.hasMany(Player, { foreignKey: 'session_id' });
 Player.belongsTo(GameSession, { foreignKey: 'session_id' });
 
+GameSession.hasMany(Answer, { foreignKey: 'session_id' });
+Answer.belongsTo(GameSession, { foreignKey: 'session_id' });
+Player.hasMany(Answer, { foreignKey: 'player_id' });
+Answer.belongsTo(Player, { foreignKey: 'player_id' });
+Clue.hasMany(Answer, { foreignKey: 'clue_id' });
+Answer.belongsTo(Clue, { foreignKey: 'clue_id' });
+
 User.hasMany(Player, { foreignKey: 'user_id' });
 Player.belongsTo(User, { foreignKey: 'user_id' });
 
@@ -50,4 +58,5 @@ module.exports = {
   CrosswordGrid,
   GameSession,
   Player,
+  Answer,
 };
