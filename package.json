@@ -1,5 +1,5 @@
 {
-  "name": "crossword-quest-api",
+  "name": "CrosswordQuest-api",
   "version": "1.0.0",
   "description": "CrosswordQuest is a multiplayer crossword puzzle game where each player uses their own device, players join via a shareable link + 6-digit code, race to solve clues on a shared grid, and see every correct answer fill instantly on everyone's screen.",
   "main": "src/server.js",
