@@ -16,10 +16,16 @@
     "db:reset": "node scripts/db-wipe.js && sequelize-cli db:migrate && sequelize-cli db:seed:all",
     "db:check": "node scripts/db-check.js",
     "check": "node scripts/ci-check.js",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "test:coverage": "jest --runInBand --coverage"
   },
   "jest": {
-    "globalSetup": "<rootDir>/tests/setup/global-setup.js"
+    "testEnvironment": "node",
+    "globalSetup": "<rootDir>/tests/setup/global-setup.js",
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/server.js"
+    ]
   },
   "engines": {
     "node": ">=22"

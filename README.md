@@ -78,6 +78,23 @@ My values are `base = 1000` and `limit = 30 seconds` (`src/config/game-rules.js`
 
 A player can answer each clue once: `UNIQUE (player_id, clue_id)` answers 409 `ALREADY_ANSWERED`. The answer row and the new score are saved in one transaction, and the score is added with `increment()`, so two answers at the same moment never lose points. Ties share a rank: 1, 2, 2, 4.
 
+## How to run the tests
+
+The tests use their own database, `<DB_NAME>_test` (for example `Crossword_Quest_test`), so your own data is never touched. It is created and rebuilt from the migrations and the seed data every time you run the tests.
+
+```
+npm test                # all tests
+npm run test:coverage   # all tests, and which lines of src/ they ran
+```
+
+- `tests/unit/` has one file per service. The repositories are replaced with `jest.mock`, so there is no database and each test runs in milliseconds: scoring (0 ms, half-way, the limit, 1 ms late), the answer checks in order, the game rules of a session, and the login and register rules.
+- `tests/api/` has one file per module and sends real requests with supertest through every layer: auth, users, sessions and gameplay, the question bank, CORS and the Hub results. Each file checks one success and the important failures (400, 401, 403, 404, 409) and reads `res.body.error.code`, not only the status.
+- Coverage shows which lines ran, not whether they are correct. The goal is 60% of the lines of `src/` or more.
+
+## Running on a server
+
+On Render the API starts with `npm run start:render`: it runs the migrations, creates the first ADMIN account from `ADMIN_SCHOOL_ID` and `ADMIN_PASSWORD`, and starts the API. No seed data is loaded on a server. `DATABASE_URL` replaces the five `DB_` keys, and `DB_SSL=true` turns on SSL for a hosted database. `CORS_ORIGINS` lists the pages that may read the API in a browser (curl and Postman ignore CORS; the Hub key is what protects `/results`).
+
 ## Tables
 
 | # | Table | Purpose |
