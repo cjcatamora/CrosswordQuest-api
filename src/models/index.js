@@ -14,6 +14,7 @@ const sequelize = new Sequelize(
 // Week 11: load your models here, one line each, then add their associations.
 const User = require('./user')(sequelize, DataTypes);
 const QuestionSet = require('./question-set')(sequelize, DataTypes);
+const Clue = require('./clue')(sequelize, DataTypes);
 const CrosswordGrid = require('./crossword-grid')(sequelize, DataTypes);
 const GameSession = require('./game-session')(sequelize, DataTypes);
 const Player = require('./player')(sequelize, DataTypes);
@@ -21,6 +22,8 @@ const Player = require('./player')(sequelize, DataTypes);
 // Associations = the relationship lines of the ERD, read in both directions.
 User.hasMany(QuestionSet, { foreignKey: 'host_id' });
 QuestionSet.belongsTo(User, { foreignKey: 'host_id', as: 'host' });
+QuestionSet.hasMany(Clue, { foreignKey: 'set_id', as: 'questions' });
+Clue.belongsTo(QuestionSet, { foreignKey: 'set_id', as: 'questionSet' });
 
 User.hasMany(GameSession, { foreignKey: 'host_id' });
 GameSession.belongsTo(User, { foreignKey: 'host_id', as: 'host' });
@@ -43,6 +46,7 @@ module.exports = {
   DataTypes,
   User,
   QuestionSet,
+  Clue,
   CrosswordGrid,
   GameSession,
   Player,
