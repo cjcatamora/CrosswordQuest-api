@@ -23,7 +23,6 @@
                 ]
               }
             }
-
           ],
           "request": {
             "method": "POST",
@@ -1865,123 +1864,2093 @@
       },
       "response": []
     },
+    {
+      "name": "Question bank",
+      "item": [
+        {
+          "name": "01 Create a question set",
+          "event": [
             {
-              "name": "Question bank",
-              "item": [
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"created\", function () { pm.response.to.have.status(201); });\nif (pm.response.code === 201) { pm.collectionVariables.set(\"questionBankSetId\", pm.response.json().id); pm.collectionVariables.set(\"questionBankName\", pm.response.json().name); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Question Bank {{$guid}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/question-sets"
+          },
+          "response": []
+        },
+        {
+          "name": "02 Add a clue (server assigns position)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"clue created with server position and length\", function () { pm.response.to.have.status(201); var q = pm.response.json(); pm.expect(q.position).to.eql(1); pm.expect(q.answer_length).to.eql(q.answer_text.length); pm.collectionVariables.set(\"questionBankQuestionId\", q.id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"direction\":\"ACROSS\",\"start_row\":1,\"start_col\":1,\"clue_text\":\"A famous Philippine hero\",\"answer_text\":\"RIZAL\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/questions"
+          },
+          "response": []
+        },
+        {
+          "name": "03 Paginated clue search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns paginated data\", function () { pm.response.to.have.status(200); var r = pm.response.json(); pm.expect(r.data).to.be.an(\"array\"); pm.expect(r.meta).to.include.all.keys(\"page\", \"limit\", \"total\", \"pages\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/questions?page=1&limit=10&q=hero"
+          },
+          "response": []
+        },
+        {
+          "name": "04 Empty search is still 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"empty result has standard envelope\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data).to.eql([]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/question-sets?q=no-such-question-bank"
+          },
+          "response": []
+        },
+        {
+          "name": "05 Bad sort is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"bad sort answers 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/question-sets?sort=host_id"
+          },
+          "response": []
+        },
+        {
+          "name": "06 Read a set with its questions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"questions are eagerly included\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().questions).to.be.an(\"array\").with.lengthOf(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}?include=questions"
+          },
+          "response": []
+        },
+        {
+          "name": "07 Player cannot add a clue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"player is forbidden\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"direction\":\"DOWN\",\"start_row\":2,\"start_col\":2,\"clue_text\":\"Unauthorized\",\"answer_text\":\"NO\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/questions"
+          },
+          "response": []
+        },
+        {
+          "name": "08 Invalid crossword answer is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"invalid answer answers 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"direction\":\"ACROSS\",\"start_row\":2,\"start_col\":2,\"clue_text\":\"Bad answer\",\"answer_text\":\"two words\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/questions"
+          },
+          "response": []
+        },
+        {
+          "name": "09 Upload a cover",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"cover upload succeeds\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().cover_url).to.include(\"/uploads/covers/\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
                 {
-                  "name": "01 Create a question set",
-                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"created\", function () { pm.response.to.have.status(201); });\nif (pm.response.code === 201) { pm.collectionVariables.set(\"questionBankSetId\", pm.response.json().id); pm.collectionVariables.set(\"questionBankName\", pm.response.json().name); }"] } }],
-                  "request": {
-                    "method": "POST",
-                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }, { "key": "Content-Type", "value": "application/json" }],
-                    "body": { "mode": "raw", "raw": "{\"name\":\"Question Bank {{$guid}}\"}", "options": { "raw": { "language": "json" } } },
-                    "url": "{{baseUrl}}/question-sets"
-                  },
-                  "response": []
-                },
+                  "key": "cover",
+                  "type": "file",
+                  "src": "postman/fixtures/cover.png"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/cover"
+          },
+          "response": []
+        },
+        {
+          "name": "10 Reject a non-image upload",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"wrong file type answers 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
                 {
-                  "name": "02 Add a clue (server assigns position)",
-                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"clue created with server position and length\", function () { pm.response.to.have.status(201); var q = pm.response.json(); pm.expect(q.position).to.eql(1); pm.expect(q.answer_length).to.eql(q.answer_text.length); pm.collectionVariables.set(\"questionBankQuestionId\", q.id); });"] } }],
-                  "request": {
-                    "method": "POST",
-                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }, { "key": "Content-Type", "value": "application/json" }],
-                    "body": { "mode": "raw", "raw": "{\"direction\":\"ACROSS\",\"start_row\":1,\"start_col\":1,\"clue_text\":\"A famous Philippine hero\",\"answer_text\":\"RIZAL\"}", "options": { "raw": { "language": "json" } } },
-                    "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/questions"
-                  },
-                  "response": []
-                },
+                  "key": "cover",
+                  "type": "file",
+                  "src": "postman/fixtures/not-a-picture.txt"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/cover"
+          },
+          "response": []
+        },
+        {
+          "name": "11 Reject a cover larger than 1 MB",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"large file answers 413\", function () { pm.response.to.have.status(413); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
                 {
-                  "name": "03 Paginated clue search",
-                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"returns paginated data\", function () { pm.response.to.have.status(200); var r = pm.response.json(); pm.expect(r.data).to.be.an(\"array\"); pm.expect(r.meta).to.include.all.keys(\"page\", \"limit\", \"total\", \"pages\"); });"] } }],
-                  "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/questions?page=1&limit=10&q=hero" },
-                  "response": []
-                },
+                  "key": "cover",
+                  "type": "file",
+                  "src": "postman/fixtures/too-large.png"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/cover"
+          },
+          "response": []
+        },
+        {
+          "name": "12 Editing a set used in a game is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"used set is frozen\", function () { pm.response.to.have.status(409); pm.expect(pm.response.json().error.code).to.eql(\"QUESTION_SET_IN_USE\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"This seeded set is already in a game\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/question-sets/1"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Play a whole game",
+      "item": [
+        {
+          "name": "P01 Host creates a game",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"playSince\", new Date().toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set(\"playCode\", pm.response.json().code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"set_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P02 Player one joins (Ana)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/players",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "players"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \"Ana\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P03 Player two joins (Ben)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{player2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/players",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "players"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \"Ben\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P04 Question before the game starts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"error code is SESSION_NOT_PLAYING\", function () { pm.expect(pm.response.json().error.code).to.eql(\"SESSION_NOT_PLAYING\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/question",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "question"
+              ]
+            }
+          }
+        },
+        {
+          "name": "P05 Answer before the game starts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"error code is SESSION_NOT_PLAYING\", function () { pm.expect(pm.response.json().error.code).to.eql(\"SESSION_NOT_PLAYING\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clue_id\": 1,\n  \"answer\": \"RIZAL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P06 Move to a question before starting",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"error code is SESSION_NOT_PLAYING\", function () { pm.expect(pm.response.json().error.code).to.eql(\"SESSION_NOT_PLAYING\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_position\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P07 PATCH with both status and position",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PLAYING\",\n  \"current_position\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P08 Host starts the game",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"starts at question 1\", function () { var g = pm.response.json(); pm.expect(g.status).to.eql(\"PLAYING\"); pm.expect(g.current_position).to.eql(1); pm.expect(g.question_started_at).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PLAYING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P09 Someone who is not in the game reads the question",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherHostToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/question",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "question"
+              ]
+            }
+          }
+        },
+        {
+          "name": "P10 Someone who is not in the game answers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherHostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clue_id\": 1,\n  \"answer\": \"RIZAL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P11 Read question 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var q = pm.response.json();",
+                  "pm.test(\"this is question 1 and the answer is not shown\", function () {",
+                  "  pm.expect(q.position).to.eql(1);",
+                  "  pm.expect(q).to.not.have.property(\"answer_text\");",
+                  "  pm.expect(q).to.not.have.property(\"answer\");",
+                  "  pm.expect(q).to.not.have.property(\"is_correct\");",
+                  "});",
+                  "pm.collectionVariables.set(\"playClueId\", q.clue_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/question",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "question"
+              ]
+            }
+          }
+        },
+        {
+          "name": "P12 Ana answers question 1 (correct)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"correct, with points and a score\", function () { var a = pm.response.json(); pm.expect(a.correct).to.eql(true); pm.expect(a.points_awarded).to.be.above(0); pm.expect(a.score).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"clue_id\": {{playClueId}}, \"answer\": \"rizal\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P13 Ben answers question 1 (correct)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"correct answer earns points\", function () { var a = pm.response.json(); pm.expect(a.correct).to.eql(true); pm.expect(a.points_awarded).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{player2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"clue_id\": {{playClueId}}, \"answer\": \"RIZAL\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P14 Ana answers question 1 again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"error code is ALREADY_ANSWERED\", function () { pm.expect(pm.response.json().error.code).to.eql(\"ALREADY_ANSWERED\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"clue_id\": {{playClueId}}, \"answer\": \"RIZAL\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P15 Answer for a question that is not the current one",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"error code is NOT_CURRENT_QUESTION\", function () { pm.expect(pm.response.json().error.code).to.eql(\"NOT_CURRENT_QUESTION\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{player2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"clue_id\": 999999, \"answer\": \"RIZAL\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P16 Answer with the wrong number of letters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{player2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"clue_id\": {{playClueId}}, \"answer\": \"RIZ\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P17 Skip a question (jump to 3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"error code is NOT_NEXT_QUESTION\", function () { pm.expect(pm.response.json().error.code).to.eql(\"NOT_NEXT_QUESTION\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_position\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P18 A player tries to move to the next question",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_position\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P19 Host moves to question 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"now on question 2\", function () { pm.expect(pm.response.json().current_position).to.eql(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_position\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P20 Read question 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var q = pm.response.json();",
+                  "pm.test(\"this is question 2 and the answer is not shown\", function () {",
+                  "  pm.expect(q.position).to.eql(2);",
+                  "  pm.expect(q).to.not.have.property(\"answer_text\");",
+                  "  pm.expect(q).to.not.have.property(\"answer\");",
+                  "  pm.expect(q).to.not.have.property(\"is_correct\");",
+                  "});",
+                  "pm.collectionVariables.set(\"playClueId\", q.clue_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/question",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "question"
+              ]
+            }
+          }
+        },
+        {
+          "name": "P21 Ana answers question 2 (correct)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"correct, with points and a score\", function () { var a = pm.response.json(); pm.expect(a.correct).to.eql(true); pm.expect(a.points_awarded).to.be.above(0); pm.expect(a.score).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"clue_id\": {{playClueId}}, \"answer\": \"river\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P22 Ben answers question 2 (wrong)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"wrong answer earns 0\", function () { var a = pm.response.json(); pm.expect(a.correct).to.eql(false); pm.expect(a.points_awarded).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{player2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"clue_id\": {{playClueId}}, \"answer\": \"RAPID\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P23 Host moves to question 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"now on question 3\", function () { pm.expect(pm.response.json().current_position).to.eql(3); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_position\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P24 Read question 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var q = pm.response.json();",
+                  "pm.test(\"this is question 3 and the answer is not shown\", function () {",
+                  "  pm.expect(q.position).to.eql(3);",
+                  "  pm.expect(q).to.not.have.property(\"answer_text\");",
+                  "  pm.expect(q).to.not.have.property(\"answer\");",
+                  "  pm.expect(q).to.not.have.property(\"is_correct\");",
+                  "});",
+                  "pm.collectionVariables.set(\"playClueId\", q.clue_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/question",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "question"
+              ]
+            }
+          }
+        },
+        {
+          "name": "P25 Ana answers question 3 (correct)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"correct, with points and a score\", function () { var a = pm.response.json(); pm.expect(a.correct).to.eql(true); pm.expect(a.points_awarded).to.be.above(0); pm.expect(a.score).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"clue_id\": {{playClueId}}, \"answer\": \"luzon\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P26 Ben answers question 3 (correct)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"correct answer earns points\", function () { var a = pm.response.json(); pm.expect(a.correct).to.eql(true); pm.expect(a.points_awarded).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{player2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"clue_id\": {{playClueId}}, \"answer\": \"LUZON\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P27 Host moves to question 4",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"now on question 4\", function () { pm.expect(pm.response.json().current_position).to.eql(4); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_position\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P28 Read question 4",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var q = pm.response.json();",
+                  "pm.test(\"this is question 4 and the answer is not shown\", function () {",
+                  "  pm.expect(q.position).to.eql(4);",
+                  "  pm.expect(q).to.not.have.property(\"answer_text\");",
+                  "  pm.expect(q).to.not.have.property(\"answer\");",
+                  "  pm.expect(q).to.not.have.property(\"is_correct\");",
+                  "});",
+                  "pm.collectionVariables.set(\"playClueId\", q.clue_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/question",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "question"
+              ]
+            }
+          }
+        },
+        {
+          "name": "P29 Ana answers question 4 (correct)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"correct, with points and a score\", function () { var a = pm.response.json(); pm.expect(a.correct).to.eql(true); pm.expect(a.points_awarded).to.be.above(0); pm.expect(a.score).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"clue_id\": {{playClueId}}, \"answer\": \"resin\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P30 Ben answers question 4 (correct)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"correct answer earns points\", function () { var a = pm.response.json(); pm.expect(a.correct).to.eql(true); pm.expect(a.points_awarded).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{player2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"clue_id\": {{playClueId}}, \"answer\": \"RESIN\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P31 Move past the last question",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"error code is NO_MORE_QUESTIONS\", function () { pm.expect(pm.response.json().error.code).to.eql(\"NO_MORE_QUESTIONS\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_position\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P32 Leaderboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"ranked list with Ana first\", function () {",
+                  "  var r = pm.response.json();",
+                  "  pm.expect(r.data).to.have.lengthOf(2);",
+                  "  pm.expect(r.data[0].rank).to.eql(1);",
+                  "  pm.expect(r.data[0].nickname).to.eql(\"Ana\");",
+                  "  pm.expect(r.data[0].score).to.be.above(r.data[1].score);",
+                  "  pm.expect(r.meta.total).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/leaderboard?limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "leaderboard"
+              ],
+              "query": [
                 {
-                  "name": "04 Empty search is still 200",
-                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"empty result has standard envelope\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data).to.eql([]); });"] } }],
-                  "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "url": "{{baseUrl}}/question-sets?q=no-such-question-bank" },
-                  "response": []
-                },
-                {
-                  "name": "05 Bad sort is rejected",
-                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"bad sort answers 400\", function () { pm.response.to.have.status(400); });"] } }],
-                  "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "url": "{{baseUrl}}/question-sets?sort=host_id" },
-                  "response": []
-                },
-                {
-                  "name": "06 Read a set with its questions",
-                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"questions are eagerly included\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().questions).to.be.an(\"array\").with.lengthOf(1); });"] } }],
-                  "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}?include=questions" },
-                  "response": []
-                },
-                {
-                  "name": "07 Player cannot add a clue",
-                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"player is forbidden\", function () { pm.response.to.have.status(403); });"] } }],
-                  "request": {
-                    "method": "POST",
-                    "header": [{ "key": "Authorization", "value": "Bearer {{playerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
-                    "body": { "mode": "raw", "raw": "{\"direction\":\"DOWN\",\"start_row\":2,\"start_col\":2,\"clue_text\":\"Unauthorized\",\"answer_text\":\"NO\"}", "options": { "raw": { "language": "json" } } },
-                    "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/questions"
-                  },
-                  "response": []
-                },
-                {
-                  "name": "08 Invalid crossword answer is rejected",
-                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"invalid answer answers 400\", function () { pm.response.to.have.status(400); });"] } }],
-                  "request": {
-                    "method": "POST",
-                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }, { "key": "Content-Type", "value": "application/json" }],
-                    "body": { "mode": "raw", "raw": "{\"direction\":\"ACROSS\",\"start_row\":2,\"start_col\":2,\"clue_text\":\"Bad answer\",\"answer_text\":\"two words\"}", "options": { "raw": { "language": "json" } } },
-                    "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/questions"
-                  },
-                  "response": []
-                },
-                {
-                  "name": "09 Upload a cover",
-                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"cover upload succeeds\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().cover_url).to.include(\"/uploads/covers/\"); });"] } }],
-                  "request": {
-                    "method": "PUT",
-                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }],
-                    "body": { "mode": "formdata", "formdata": [{ "key": "cover", "type": "file", "src": "postman/fixtures/cover.png" }] },
-                    "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/cover"
-                  },
-                  "response": []
-                },
-                {
-                  "name": "10 Reject a non-image upload",
-                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"wrong file type answers 400\", function () { pm.response.to.have.status(400); });"] } }],
-                  "request": {
-                    "method": "PUT",
-                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }],
-                    "body": { "mode": "formdata", "formdata": [{ "key": "cover", "type": "file", "src": "postman/fixtures/not-a-picture.txt" }] },
-                    "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/cover"
-                  },
-                  "response": []
-                },
-                {
-                  "name": "11 Reject a cover larger than 1 MB",
-                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"large file answers 413\", function () { pm.response.to.have.status(413); });"] } }],
-                  "request": {
-                    "method": "PUT",
-                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }],
-                    "body": { "mode": "formdata", "formdata": [{ "key": "cover", "type": "file", "src": "postman/fixtures/too-large.png" }] },
-                    "url": "{{baseUrl}}/question-sets/{{questionBankSetId}}/cover"
-                  },
-                  "response": []
-                },
-                {
-                  "name": "12 Editing a set used in a game is rejected",
-                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"used set is frozen\", function () { pm.response.to.have.status(409); pm.expect(pm.response.json().error.code).to.eql(\"QUESTION_SET_IN_USE\"); });"] } }],
-                  "request": {
-                    "method": "PATCH",
-                    "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }, { "key": "Content-Type", "value": "application/json" }],
-                    "body": { "mode": "raw", "raw": "{\"name\":\"This seeded set is already in a game\"}", "options": { "raw": { "language": "json" } } },
-                    "url": "{{baseUrl}}/question-sets/1"
-                  },
-                  "response": []
+                  "key": "limit",
+                  "value": "10"
                 }
               ]
             }
+          }
+        },
+        {
+          "name": "P33 Leaderboard with limit 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"one row, total still 2\", function () { var r = pm.response.json(); pm.expect(r.data).to.have.lengthOf(1); pm.expect(r.meta.total).to.eql(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/leaderboard?limit=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "leaderboard"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "P34 Leaderboard with a bad limit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/leaderboard?limit=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "leaderboard"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "P35 Host closes the game",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"game is FINISHED\", function () { pm.expect(pm.response.json().status).to.eql(\"FINISHED\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"FINISHED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P36 Answer after the game is closed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"error code is SESSION_NOT_PLAYING\", function () { pm.expect(pm.response.json().error.code).to.eql(\"SESSION_NOT_PLAYING\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{playCode}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{playCode}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"clue_id\": {{playClueId}}, \"answer\": \"RESIN\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P37 Results for this game (Hub key)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"the game just played is listed, both players completed it\", function () {",
+                  "  var g = pm.response.json().results.find(function (x) { return x.session_code === pm.collectionVariables.get(\"playCode\"); });",
+                  "  pm.expect(g).to.be.an(\"object\");",
+                  "  pm.expect(g.players.filter(function (p) { return p.completed; })).to.have.lengthOf(2);",
+                  "  pm.expect(g.podium[0].nickname).to.eql(\"Ana\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Hub-Key",
+                "value": "{{hubKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/results?since={{playSince}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "results"
+              ],
+              "query": [
+                {
+                  "key": "since",
+                  "value": "{{playSince}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
   ],
   "variable": [
     {
@@ -2043,6 +4012,22 @@
     {
       "key": "questionBankName",
       "value": ""
+    },
+    {
+      "key": "playCode",
+      "value": ""
+    },
+    {
+      "key": "playClueId",
+      "value": ""
+    },
+    {
+      "key": "playSince",
+      "value": ""
+    },
+    {
+      "key": "hubKey",
+      "value": "dev-hub-key"
     }
   ]
 }
