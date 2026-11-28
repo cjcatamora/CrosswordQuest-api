@@ -64,7 +64,19 @@ Base URL: `http://localhost:3001/api/v1`
 
 ## What "completed" means in my game
 
-A player completed the game when they solved at least one word (they have a row in `solved_words`) in a game that reached FINISHED. A player who joined but left early without solving any word is not completed.
+A player completed the game when they answered **every clue** of the game's question set (one row per clue in `answers`, right or wrong) and the game reached FINISHED. A player who joined but left early, or who skipped clues, is not completed. `/results` uses this rule.
+
+## How a game is scored
+
+The server decides the time and the score. An answer request carries only `clue_id` and `answer`; the server stores `question_started_at` when a clue is shown and measures the elapsed time itself.
+
+```
+points = round(base x (1 - elapsed / (2 x limit)))      wrong or late -> 0
+```
+
+My values are `base = 1000` and `limit = 30 seconds` (`src/config/game-rules.js`). Example: correct after 15 s gives `round(1000 x (1 - 15 / 60)) = 750`. A correct answer at 0 s earns 1000 and one at exactly 30 s earns 500. The formula lives in the pure function `pointsFor(question, isCorrect, elapsedMs)` in `src/services/scoring.js`.
+
+A player can answer each clue once: `UNIQUE (player_id, clue_id)` answers 409 `ALREADY_ANSWERED`. The answer row and the new score are saved in one transaction, and the score is added with `increment()`, so two answers at the same moment never lose points. Ties share a rank: 1, 2, 2, 4.
 
 ## Tables
 
@@ -77,7 +89,8 @@ A player completed the game when they solved at least one word (they have a row 
 | 5 | game_sessions | Sessions with shareable link, 6-digit join code and status |
 | 6 | players | Players with nickname, color, token, score and streak |
 | 7 | device_info | Device and browser used by each player |
-| 8 | solved_words | Which player solved which clue, points awarded and time |
+| 8 | solved_words | Which player solved which clue, points awarded and time (Week 10 design) |
+| 9 | answers | Every answer of every player: right or wrong, points, elapsed time. One per player per clue |
 
 ## Database scripts
 
@@ -127,9 +140,12 @@ A game moves through WAITING, then PLAYING, then FINISHED. A game is found by it
 |---|---|---|---|---|
 | POST | /sessions | A host | Starts a game from one of the host's question sets and returns its six-digit code. Body: `{ "set_id": 1 }` | 201 |
 | GET | /sessions/{code} | Anyone | Reads a game | 200 |
-| PATCH | /sessions/{code} | The host of that game | Starts or finishes the game. Body: `{ "status": "PLAYING" }` or `{ "status": "FINISHED" }` | 200 |
+| PATCH | /sessions/{code} | The host of that game | Starts or finishes the game: `{ "status": "PLAYING" }` (shows clue 1) or `{ "status": "FINISHED" }`. Or moves to the next clue: `{ "current_position": 2 }` (only the next one) | 200 |
 | POST | /sessions/{code}/players | Any account | Joins a game. The same account joining again gets its same seat back. Body: `{ "nickname": "..." }` | 201 (new seat), 200 (rejoin) |
 | GET | /sessions/{code}/players | Anyone | Lists the players of a game: nickname, color and score only | 200 |
+| GET | /sessions/{code}/question | The host or a player of that game | The clue being played now: text, direction, start, `answer_length`. Never the answer | 200 |
+| POST | /sessions/{code}/answers | A player of that game | Answers the current clue. Body: `{ "clue_id": 1, "answer": "RIZAL" }`. The server measures the time and scores it | 201 |
+| GET | /sessions/{code}/leaderboard | Anyone | Players ranked by score, ties share a rank. `?limit=10` (1 to 50) | 200 |
 
 ### Errors
 
@@ -142,7 +158,10 @@ Every error has the same shape: `{ "error": { "code": "...", "message": "..." } 
 | 403 | FORBIDDEN | The account is not allowed (not a host, or not the owner) |
 | 404 | QUESTION_SET_NOT_FOUND, SESSION_NOT_FOUND | The row does not exist |
 | 409 | NICKNAME_TAKEN, QUESTION_SET_IN_USE, QUESTION_SET_NAME_TAKEN | A database rule said no (see the constraint map in `src/errors/constraint-map.js`) |
+| 400 | ANSWER_LENGTH_MISMATCH | The answer does not have the letters the clue needs |
 | 409 | SESSION_NOT_JOINABLE, SESSION_ENDED, SESSION_FULL, INVALID_STATUS_CHANGE | A rule of the game said no |
+| 409 | SESSION_NOT_PLAYING, NOT_CURRENT_QUESTION, ALREADY_ANSWERED | Gameplay rules: the game must be PLAYING, answer the current clue, once |
+| 409 | NOT_NEXT_QUESTION, NO_MORE_QUESTIONS, SET_HAS_NO_QUESTIONS | Moving through clues: only the next one; none after the last; a set needs at least one clue |
 
 ## Test it
 

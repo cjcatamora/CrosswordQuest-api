@@ -29,8 +29,8 @@
 // Hub Contract rule 7. Results query for Crossword Quest.
 //
 // One row per player per FINISHED game.
-// completed = true if the player solved at least one word in that game
-// (has a row in solved_words). See README for the rule.
+// completed = true if the player answered every clue of the game's question set
+// (one row in answers per clue, right or wrong). See README for the rule.
 const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../models');
 
@@ -42,11 +42,11 @@ async function findFinishedGamePlayers(since) {
            u.school_id   AS school_id,
            p.nickname    AS nickname,
            p.score       AS score,
-           EXISTS (
-             SELECT 1
-               FROM solved_words sw
-              WHERE sw.player_id = p.player_id
-                AND sw.session_id = gs.session_id
+           (
+             EXISTS (SELECT 1 FROM clues c WHERE c.set_id = gs.set_id)
+             AND (SELECT COUNT(*) FROM answers a
+                   WHERE a.player_id = p.player_id AND a.session_id = gs.session_id)
+                 >= (SELECT COUNT(*) FROM clues c WHERE c.set_id = gs.set_id)
            )             AS completed
       FROM game_sessions gs
       JOIN players p ON p.session_id = gs.session_id

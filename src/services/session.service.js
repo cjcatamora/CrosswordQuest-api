@@ -1,5 +1,6 @@
 const questionSetRepository = require('../repositories/question-set.repository');
 const sessionRepository = require('../repositories/session.repository');
+const gameplayRepository = require('../repositories/gameplay.repository');
 const { notFound, forbidden, conflict } = require('../errors/app-error');
 const { constraintOf } = require('../errors/db-errors');
 
@@ -59,18 +60,43 @@ function get(code) {
   return findOrFail(code);
 }
 
-async function changeStatus(code, status, user) {
+async function changeStatus(code, { status, currentPosition }, user) {
   const session = await findOrFail(code);
   if (!sameId(session.host_id, user.user_id)) {
     throw forbidden('This game belongs to another host.');
   }
+  if (currentPosition !== undefined) return moveToQuestion(session, currentPosition);
+
   if (!NEXT_STATUS[session.status].includes(status)) {
     throw conflict('INVALID_STATUS_CHANGE', `A ${session.status} game cannot become ${status}.`);
   }
   const changes = { status };
-  if (status === 'PLAYING') changes.started_at = new Date();
+  if (status === 'PLAYING') {
+    // The first clue starts now. The server keeps the time, not the client.
+    const positions = await gameplayRepository.positionsOfSet(session.set_id);
+    if (positions.length === 0) throw conflict('SET_HAS_NO_QUESTIONS', 'This question set has no clues to play.');
+    changes.started_at = new Date();
+    changes.current_position = positions[0];
+    changes.question_started_at = changes.started_at;
+  }
   if (status === 'FINISHED') changes.ended_at = new Date();
   return sessionRepository.update(session, changes);
+}
+
+// Only the next question, one step at a time.
+async function moveToQuestion(session, requested) {
+  if (session.status !== 'PLAYING') {
+    throw conflict('SESSION_NOT_PLAYING', `This game is ${session.status}, not PLAYING.`);
+  }
+  const positions = await gameplayRepository.positionsOfSet(session.set_id);
+  const index = positions.indexOf(Number(session.current_position));
+  if (index === positions.length - 1) {
+    throw conflict('NO_MORE_QUESTIONS', 'This was the last question. Finish the game instead.');
+  }
+  if (requested !== positions[index + 1]) {
+    throw conflict('NOT_NEXT_QUESTION', `The next question is ${positions[index + 1]}.`);
+  }
+  return sessionRepository.update(session, { current_position: requested, question_started_at: new Date() });
 }
 
 module.exports = { findOrFail, create, get, changeStatus };
