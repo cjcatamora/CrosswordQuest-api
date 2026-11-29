@@ -9,6 +9,11 @@ const routes = require('./routes');
 const notFound = require('./middlewares/not-found');
 const errorHandler = require('./middlewares/error-handler');
 
+// helmet's default policy also upgrades every request to https. That is right on Render,
+// but it breaks the Swagger page on http://localhost, so it is switched off outside production.
+const policy = helmet.contentSecurityPolicy.getDefaultDirectives();
+if (env.nodeEnv !== 'production') policy['upgrade-insecure-requests'] = null; // null switches a default directive off
+
 const app = express();
 
 // Behind Render's proxy: trust one hop so req.ip and https are right.
@@ -16,7 +21,7 @@ app.set('trust proxy', 1);
 
 // Middleware runs in this order for every request.
 if (env.nodeEnv !== 'test') app.use(morgan('dev'));   // 1. one log line per request
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } })); // 2. safe headers (pictures may be shown by other sites)
+app.use(helmet({ contentSecurityPolicy: { directives: policy }, crossOriginResourcePolicy: { policy: 'cross-origin' } })); // 2. safe headers (pictures may be shown by other sites)
 // 3. CORS: a browser page may read our answers only if its origin is in CORS_ORIGINS.
 //    curl and Postman ignore CORS; the Hub key (not CORS) protects /results.
 app.use(cors({ origin: (origin, done) => done(null, !origin || env.corsOrigins.includes(origin)) }));
