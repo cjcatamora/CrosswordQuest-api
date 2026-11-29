@@ -16,6 +16,7 @@ router.get('/', (req, res) => {
 router.use('/health', require('./health.routes'));
 router.use('/game-info', require('./game-info.routes'));
 router.use('/results', require('./results.routes')); // uses X-Hub-Key, not X-Demo-User
+router.use(require('./docs.routes'));                // /openapi.json and /docs: anyone may read the documentation
 
 // From here on, req.user says who is calling (or null).
 router.use(currentUser);
