@@ -527,7 +527,7 @@ paths:
                   type: string
             example:
               school_id: 2099-0001
-              password: your-password
+              password: CrosswordDemo2026!
       responses:
         '200':
           description: Logged in
