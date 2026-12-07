@@ -14,6 +14,15 @@ API documentation (Swagger UI): https://crosswordquest-catamora.onrender.com/api
 
 This is my own build of my group's game concept. Every commit in this repository was made by me, with Git, on my own computer or in my own Codespace.
 
+## SE1 portfolio
+
+The [SE1 portfolio and technical specification](docs/technical-spec.md) describe
+the system as implemented. The portfolio also includes the
+[development journey](docs/development-journey.md), [user guide](docs/user-guide.md),
+[API reference](docs/api-reference.md), [data dictionary](docs/data-dictionary.md),
+[SE2 handoff](docs/se2-handoff.md), and
+[six diagrams](docs/diagrams/README.md).
+
 ## Tech stack
 
 | Layer | Tool |
@@ -57,7 +66,7 @@ npm run dev
 | JWT_EXPIRES_IN | 1h | Login-token lifetime |
 | CORS_ORIGINS | http://localhost:5173 | Comma-separated browser origins allowed to call the API |
 
-## Endpoints (Hub Contract v1.2)
+## Endpoints (Hub Contract v1.3)
 
 Base URL: `http://localhost:3001/api/v1`
 
