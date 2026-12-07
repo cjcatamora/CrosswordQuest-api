@@ -236,6 +236,15 @@
           "name": "Register as PLAYER (ignore requested ADMIN)",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const runId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);\nconst newSchoolId = () => String(1000 + Math.floor(Math.random() * 9000)) + \"-\" + String(1000 + Math.floor(Math.random() * 9000));\nconst schoolId = newSchoolId();\nlet emailDuplicateSchoolId = newSchoolId();\nwhile (emailDuplicateSchoolId === schoolId) emailDuplicateSchoolId = newSchoolId();\npm.collectionVariables.set(\"testRunId\", runId);\npm.collectionVariables.set(\"testSchoolId\", schoolId);\npm.collectionVariables.set(\"emailDuplicateSchoolId\", emailDuplicateSchoolId);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -265,7 +274,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"school_id\": \"2099-8801\",\n  \"full_name\": \"Postman Test Player\",\n  \"email\": \"postman.player@cs313.test\",\n  \"password\": \"Postman-Pass-2026\",\n  \"role\": \"ADMIN\"\n}",
+              "raw": "{\n  \"school_id\": \"{{testSchoolId}}\",\n  \"full_name\": \"Postman Test Player\",\n  \"email\": \"postman.{{testRunId}}@cs313.test\",\n  \"password\": \"Postman-Pass-2026\",\n  \"role\": \"ADMIN\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -308,7 +317,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"school_id\": \"2099-8801\",\n  \"full_name\": \"Duplicate School\",\n  \"email\": \"different.school@cs313.test\",\n  \"password\": \"Postman-Pass-2026\"\n}",
+              "raw": "{\n  \"school_id\": \"{{testSchoolId}}\",\n  \"full_name\": \"Duplicate School\",\n  \"email\": \"different.{{testRunId}}@cs313.test\",\n  \"password\": \"Postman-Pass-2026\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -351,7 +360,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"school_id\": \"2099-8802\",\n  \"full_name\": \"Duplicate Email\",\n  \"email\": \"postman.player@cs313.test\",\n  \"password\": \"Postman-Pass-2026\"\n}",
+              "raw": "{\n  \"school_id\": \"{{emailDuplicateSchoolId}}\",\n  \"full_name\": \"Duplicate Email\",\n  \"email\": \"postman.{{testRunId}}@cs313.test\",\n  \"password\": \"Postman-Pass-2026\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3955,7 +3964,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "{{baseUrl}}"
+      "value": "http://localhost:3001/api/v1"
     },
     {
       "key": "setId",
