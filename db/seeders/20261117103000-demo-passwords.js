@@ -31,7 +31,7 @@ module.exports = {
     await queryInterface.bulkUpdate(
       'users',
       { role: 'player' },
-      { school_id: { [Op.in]: DEMO_SCHOOL_IDS.slice(1, 6) } }
+      { school_id: { [Op.in]: DEMO_SCHOOL_IDS.slice(2, 5) } }
     );
     await queryInterface.bulkUpdate('users', { role: 'host' }, { school_id: '2099-0007' });
   },
