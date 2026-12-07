@@ -68,5 +68,15 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - AI tools: I used an AI assistant to guide me through the setup and to explain errors. I ran every command myself, and I understand the work, but I still find it hard to explain some parts in my own words.
 
 ## M6 · The SE1 portfolio and the release
+- Dates worked: Dec 8, 2026 · Time spent: not recorded
+- Goal: Bring the project documentation together as an SE1 portfolio, make the diagrams easy to view, and prepare an honest test report.
+- What I built: I linked the portfolio from the root `README.md` and connected the technical specification, user guide, API reference, data dictionary, SE2 handoff, and diagram index. I updated the documented diagram links to the PNG exports and refreshed the ERD from the implemented nine-table schema, keeping an editable `erd.svg` source. I also added `docs/test-report.md`; it records what is present in the repository and clearly marks manual, live, and CI results as not recorded instead of claiming tests I did not run.
+- Evidence: The six diagrams in `docs/diagrams/` are PNG exports, and the documentation links point to those PNGs. The ERD export is 2000 × 1850. I searched `docs/` and `CHANGELOG.md` for the template's unfinished-placeholder markers; the search returned no matches. The portfolio and diagram index are linked from `README.md`.
+- Problem I hit: Some existing diagram references pointed to SVG files that were not present, and the original ERD image did not clearly reflect the implemented schema.
+- How I solved it: I corrected the diagram references to the available PNGs, documented which diagrams have editable source files, and redrew the ERD from the data dictionary and current table relationships. I kept test and deployment results explicitly unverified when I had no run evidence.
+- Decision I made and why: I used PNGs for straightforward viewing in the portfolio and retained editable source where available. I did not invent Postman, live API, coverage, or GitHub Actions results; those need evidence from my own screen and build before submission.
+- Changes to my design set: No application tables or API endpoints changed. This milestone updates documentation and diagram assets only.
+- What I would explain to a classmate: A portfolio should make it easy to move from the project overview to its API contract, data model, user instructions, and deployment handoff. A diagram is only useful when its links and relationships match the code. A test report should separate tests that exist in the repository from tests that were actually run, and should not present an expected result as a pass.
+- AI tools: I used an AI assistant to guide me through the setup and to explain errors. I ran every command myself, and I understand the work, but I still find it hard to explain some parts in my own words.
 
 ## M7 · The Test Report
