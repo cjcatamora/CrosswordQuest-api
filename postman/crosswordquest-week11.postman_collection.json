@@ -1333,7 +1333,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"status is 201\", function () {\r\n  pm.response.to.have.status(201);\r\n});\r\nif (pm.response.code === 201) {\r\n  pm.collectionVariables.set(\"setId\", pm.response.json().id);\r\n}"
+              "pm.test(\"status is 201\", function () {\r\n  pm.response.to.have.status(201);\r\n});\r\nif (pm.response.code === 201) {\r\n  pm.collectionVariables.set(\"setId\", pm.response.json().id);\r\n  pm.collectionVariables.set(\"questionSetUpdateName\", \"Philippine Literature 101 \" + pm.response.json().id);\r\n}"
             ]
           }
         }
@@ -1709,7 +1709,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"status is 200\", function () {\r\n  pm.response.to.have.status(200);\r\n});"
+              "pm.test(\"status is 200\", function () {\r\n  pm.response.to.have.status(200);\r\n});\r\npm.test(\"updated name is returned\", function () {\r\n  pm.expect(pm.response.json().name).to.eql(pm.collectionVariables.get(\"questionSetUpdateName\"));\r\n});"
             ]
           }
         }
@@ -1724,7 +1724,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{ \"name\": \"Philippine Literature 101\" }",
+          "raw": "{ \"name\": \"{{questionSetUpdateName}}\" }",
           "options": {
             "raw": {
               "language": "json"

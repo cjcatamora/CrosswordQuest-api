@@ -68,7 +68,7 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - AI tools: I used an AI assistant to guide me through the setup and to explain errors. I ran every command myself, and I understand the work, but I still find it hard to explain some parts in my own words.
 
 ## M6 · The SE1 portfolio and the release
-- Dates worked: Dec 8, 2026 · Time spent: not recorded
+- Dates worked: Dec 8, 2026 · Time spent: 3 hours
 - Goal: Bring the project documentation together as an SE1 portfolio, make the diagrams easy to view, and prepare an honest test report.
 - What I built: I linked the portfolio from the root `README.md` and connected the technical specification, user guide, API reference, data dictionary, SE2 handoff, and diagram index. I updated the documented diagram links to the PNG exports and refreshed the ERD from the implemented nine-table schema, keeping an editable `erd.svg` source. I also added `docs/test-report.md`; it records what is present in the repository and clearly marks manual, live, and CI results as not recorded instead of claiming tests I did not run.
 - Evidence: The six diagrams in `docs/diagrams/` are PNG exports, and the documentation links point to those PNGs. The ERD export is 2000 × 1850. I searched `docs/` and `CHANGELOG.md` for the template's unfinished-placeholder markers; the search returned no matches. The portfolio and diagram index are linked from `README.md`.
@@ -80,3 +80,13 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - AI tools: I used an AI assistant to guide me through the setup and to explain errors. I ran every command myself, and I understand the work, but I still find it hard to explain some parts in my own words.
 
 ## M7 · The Test Report
+- Dates worked: Dec 10 to Dec 17, 2026 · Time spent: 3 hours across 6 days
+- Goal: Turn test evidence into a report that shows what was tested, what passed, and what was not verified.
+- What I built: A 17-page individual test report at `docs/Catamora, Christine Joy T_Test Report.pdf`. It records the build and test environment, test scope, API cases, observed results, and limitations, keeping automated results separate from manual checks.
+- Evidence: `npm test` passed all 112 tests across 12 suites. `npm run check` passed all 55 project checks; its output reported 94.61% source-line coverage and a fresh Postman/Newman run of 94 requests and 151 assertions with no failures. The report does not claim a manual Postman UI run, manual browser security checks, or a full live game; its live probes are read-only.
+- Problem I hit: A test existing in the repository is not proof that I ran it, and an automated HTTP test is not the same as manually exercising the API or playing a full live game.
+- How I solved it: I recorded observed command results separately from unperformed manual and live tests, and kept the report's limitations explicit.
+- Decision I made and why: I reported the results and coverage produced by the runs rather than treating expected outcomes as passes. This makes the evidence repeatable and avoids overstating what was verified.
+- Changes to my design set: No application tables, endpoints, or behavior changed. This milestone documents test evidence only.
+- What I would explain to a classmate: A useful test report says what environment and scope were tested, shows actual results, and names the checks that were not done. Automated tests give repeatable evidence, but they do not replace manual or live checks.
+- AI tools: I used an AI assistant to help organize the evidence and explain the test results; I checked the recorded outcomes against the command output.
